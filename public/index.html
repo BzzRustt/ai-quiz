@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Quiz Royale</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ── BLOCKED SCREEN ── -->
+  <div id="screen-blocked" class="screen hidden">
+    <div class="center-card">
+      <div class="logo">🤖 AI QUIZ ROYALE</div>
+      <div class="blocked-icon">🔒</div>
+      <h2>Game in Progress</h2>
+      <p>A quiz session is currently running.<br>Please check back shortly.</p>
+      <div class="spinner"></div>
+    </div>
+  </div>
+
+  <!-- ── LOBBY SCREEN ── -->
+  <div id="screen-lobby" class="screen hidden">
+    <div class="lobby-wrapper">
+      <div class="logo">🤖 AI QUIZ ROYALE</div>
+      <p class="tagline">20 Questions · Real-time Multiplayer · AI Edition</p>
+
+      <div id="register-panel" class="card">
+        <h2>Enter your name to join</h2>
+        <div class="input-row">
+          <input id="name-input" type="text" placeholder="Your name..." maxlength="30" autocomplete="off" />
+          <button id="btn-register" class="btn btn-primary">Join</button>
+        </div>
+        <p id="register-error" class="error-msg hidden">Please enter a name.</p>
+      </div>
+
+      <div id="waiting-panel" class="card hidden">
+        <h2>Waiting Room</h2>
+        <div class="warning-banner">
+          ⚠️ <strong>Wait until everyone has joined before starting.</strong><br>
+          Once the game begins the lobby locks — no new players can enter.<br>
+          During the quiz you'll have two buttons: <strong>End Quiz for Me</strong> (submits your remaining answers and waits for others) and <strong>End Quiz for All</strong> (ends the game immediately for every player).
+        </div>
+        <div id="player-count" class="player-count">0 players ready</div>
+        <ul id="player-list" class="player-list"></ul>
+        <button id="btn-start" class="btn btn-success">▶ Start Game</button>
+        <p class="hint">Any player can start. All registered players will play.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── GAME SCREEN ── -->
+  <div id="screen-game" class="screen hidden">
+    <div class="game-layout">
+
+      <!-- Left: question + options -->
+      <div class="question-area">
+        <div class="q-header">
+          <span id="q-number" class="q-number">Question 1 of 20</span>
+          <div id="timer-display" class="timer-display">25</div>
+        </div>
+        <div class="timer-bar-wrap">
+          <div id="timer-bar" class="timer-bar"></div>
+        </div>
+        <div id="question-text" class="question-text"></div>
+        <div id="options-grid" class="options-grid"></div>
+        <div class="end-quiz-row">
+          <button id="btn-end-me" class="btn-end btn-end-me">Exit Quiz for Me</button>
+          <button id="btn-end-all" class="btn-end btn-end-all">⚠ End Quiz for All</button>
+        </div>
+      </div>
+
+      <!-- Right: progress panel -->
+      <div class="progress-panel">
+        <div class="progress-title">Progress</div>
+        <div id="q-blocks" class="q-blocks"></div>
+        <div class="rivals-title">Players</div>
+        <div id="rivals-list" class="rivals-list"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── WAITING OVERLAY (shown when player ends quiz for themselves) ── -->
+  <div id="waiting-overlay" class="waiting-overlay hidden">
+    <div class="waiting-card">
+      <div class="spinner"></div>
+      <h3>You've submitted your answers</h3>
+      <p>Waiting for other players to finish…</p>
+      <div id="waiting-rivals" class="waiting-rivals"></div>
+    </div>
+  </div>
+
+  <!-- ── RESULTS SCREEN ── -->
+  <div id="screen-results" class="screen hidden">
+    <div class="results-wrapper">
+      <div class="logo">🏆 Final Results</div>
+      <div id="ended-by-banner" class="ended-by-banner hidden"></div>
+      <div id="leaderboard" class="leaderboard"></div>
+      <p id="reset-countdown" class="reset-msg"></p>
+      <div class="answer-review-header">
+        <h3>Answer Review</h3>
+        <p class="answer-review-sub">Correct answers are highlighted in green</p>
+      </div>
+      <div id="answer-review" class="answer-review"></div>
+    </div>
+  </div>
+
+  <!-- Confetti canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
