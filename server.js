@@ -175,7 +175,7 @@ function triggerResults(endedBy = null) {
   const leaderboard = buildLeaderboard();
   io.emit('showResults', { leaderboard, questions: QUESTIONS, endedBy });
   console.log(`[Game] Results shown${endedBy ? ` (ended early by ${endedBy})` : ''}`);
-  state.resetTimer = setTimeout(resetState, 60000);
+  state.resetTimer = setTimeout(resetState, 120000);
 }
 
 // ─── Socket.io ────────────────────────────────────────────────────────────────
@@ -274,6 +274,13 @@ io.on('connection', (socket) => {
 
     console.log(`[EndAll] ${endedByName} ended the game for everyone`);
     triggerResults(endedByName);
+  });
+
+  // Any player on the results screen can start a fresh lobby
+  socket.on('requestNewGame', () => {
+    if (state.phase !== 'results') return;
+    console.log(`[NewGame] Requested by ${state.players[socket.id]?.name || socket.id}`);
+    resetState();
   });
 
   socket.on('disconnect', () => {

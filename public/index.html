@@ -97,13 +97,23 @@
       <div class="logo">🏆 Final Results</div>
       <div id="ended-by-banner" class="ended-by-banner hidden"></div>
       <div id="leaderboard" class="leaderboard"></div>
-      <p id="reset-countdown" class="reset-msg"></p>
+      <div class="results-actions">
+        <button id="btn-new-game" class="btn btn-success results-new-game-btn">▶ Start New Game</button>
+        <p id="reset-countdown" class="reset-msg"></p>
+      </div>
       <div class="answer-review-header">
         <h3>Answer Review</h3>
-        <p class="answer-review-sub">Correct answers are highlighted in green</p>
+        <p class="answer-review-sub">Your answers are marked — green for correct, red for wrong</p>
       </div>
       <div id="answer-review" class="answer-review"></div>
     </div>
+  </div>
+
+  <!-- ── NEW GAME NOTICE (shown to reviewers when someone starts a new game) ── -->
+  <div id="new-game-notice" class="new-game-notice hidden">
+    <span>🎮 A new lobby has opened —</span>
+    <button id="btn-join-new" class="btn-join-new">Join New Game</button>
+    <span class="new-game-or">or stay here to keep reviewing.</span>
   </div>
 
   <!-- Confetti canvas -->

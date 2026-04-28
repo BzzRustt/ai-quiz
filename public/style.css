@@ -410,11 +410,23 @@ html, body {
 .lb-score { font-size: 1.2rem; font-weight: 800; color: var(--electric); }
 .lb-detail { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
 
+.results-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 24px;
+  gap: 10px;
+}
+.results-new-game-btn {
+  width: 100%;
+  max-width: 340px;
+  margin: 0;
+}
 .reset-msg {
   text-align: center;
   color: var(--muted);
-  margin-top: 28px;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
+  margin: 0;
 }
 
 /* ── Confetti canvas ── */
@@ -532,6 +544,42 @@ html, body {
   margin-bottom: 16px;
 }
 
+/* ── New game notice banner (fixed top, shown to reviewers) ── */
+.new-game-notice {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  background: rgba(16,185,129,0.14);
+  border-bottom: 1px solid rgba(16,185,129,0.35);
+  padding: 11px 20px;
+  text-align: center;
+  font-size: 0.88rem;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: #6ee7b7;
+  animation: slideDown 0.3s ease;
+}
+@keyframes slideDown {
+  from { transform: translateY(-100%); opacity: 0; }
+  to   { transform: translateY(0);     opacity: 1; }
+}
+.btn-join-new {
+  background: var(--green);
+  color: #fff;
+  border: none;
+  padding: 5px 16px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.btn-join-new:hover { background: #059669; }
+.new-game-or { color: #6ee7b7; opacity: 0.7; }
+
 /* ── Answer review ── */
 .answer-review-header {
   margin-top: 36px;
@@ -542,19 +590,45 @@ html, body {
 .answer-review-header h3 { font-size: 1.05rem; margin-bottom: 4px; }
 .answer-review-sub { color: var(--muted); font-size: 0.82rem; }
 .answer-review { display: flex; flex-direction: column; gap: 10px; margin-bottom: 40px; }
+
 .ar-item {
   background: var(--surface);
   border: 1px solid rgba(124,58,237,0.15);
   border-radius: var(--radius);
   padding: 16px 18px;
 }
+.ar-item.ar-got-right { border-color: rgba(16,185,129,0.3); }
+.ar-item.ar-got-wrong { border-color: rgba(239,68,68,0.25); }
+.ar-item.ar-not-answered { border-color: rgba(100,116,139,0.3); }
+
+.ar-question-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
 .ar-question {
   font-size: 0.92rem;
   font-weight: 600;
   line-height: 1.5;
-  margin-bottom: 12px;
+  flex: 1;
 }
 .ar-q-num { color: var(--muted); margin-right: 6px; font-weight: 400; }
+
+/* Per-player result pill next to question */
+.ar-my-result {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.ar-my-result.correct  { background: rgba(16,185,129,0.18); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
+.ar-my-result.wrong    { background: rgba(239,68,68,0.14);  color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
+.ar-my-result.skipped  { background: rgba(100,116,139,0.15); color: var(--muted); border: 1px solid rgba(100,116,139,0.3); }
+
 .ar-options {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -564,7 +638,7 @@ html, body {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 8px 11px;
+  padding: 9px 11px;
   border-radius: 6px;
   background: var(--surface2);
   border: 1px solid transparent;
@@ -572,28 +646,54 @@ html, body {
   line-height: 1.4;
   color: var(--muted);
 }
-.ar-option.correct {
+/* Correct answer */
+.ar-option.ar-correct {
   background: rgba(16,185,129,0.14);
   border-color: var(--green);
   color: #6ee7b7;
   font-weight: 600;
+}
+/* Player's wrong pick */
+.ar-option.ar-my-wrong {
+  background: rgba(239,68,68,0.1);
+  border-color: rgba(239,68,68,0.5);
+  color: #fca5a5;
+}
+/* Player picked the correct one — extra glow */
+.ar-option.ar-correct.ar-my-pick {
+  box-shadow: 0 0 0 2px rgba(16,185,129,0.4);
 }
 .ar-label {
   font-weight: 800;
   font-size: 0.78rem;
   flex-shrink: 0;
   margin-top: 1px;
-  opacity: 0.55;
+  opacity: 0.5;
 }
-.ar-option.correct .ar-label { opacity: 1; color: var(--green); }
+.ar-option.ar-correct .ar-label  { opacity: 1; color: var(--green); }
+.ar-option.ar-my-wrong .ar-label { opacity: 1; color: #fca5a5; }
+
+.ar-opt-text { flex: 1; }
+
+/* Small badge inside the option row */
+.ar-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  align-self: center;
+  white-space: nowrap;
+}
+.ar-badge.correct-badge { background: rgba(16,185,129,0.25); color: #6ee7b7; }
+.ar-badge.wrong-badge   { background: rgba(239,68,68,0.2);   color: #fca5a5; }
+
 .ar-stat {
-  margin-top: 9px;
+  margin-top: 10px;
   font-size: 0.77rem;
   color: var(--muted);
-  display: flex;
-  gap: 12px;
 }
-.ar-stat span { display: flex; align-items: center; gap: 4px; }
+.ar-stat span { display: inline-flex; align-items: center; gap: 4px; }
 
 /* ── Responsive ── */
 @media (max-width: 700px) {

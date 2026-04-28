@@ -10,6 +10,7 @@ let answered = false;
 let playerData = [];
 let myAnswers = [];
 let waitingForOthers = false;
+let isReviewing = false;   // true when player is on results screen
 
 /* ── Screen helpers ── */
 const screens = {
@@ -22,6 +23,7 @@ const screens = {
 function showScreen(name) {
   Object.values(screens).forEach(s => s.classList.add('hidden'));
   screens[name].classList.remove('hidden');
+  isReviewing = (name === 'results');
 }
 
 /* ── DOM refs ── */
@@ -49,6 +51,26 @@ const waitingOverlay   = document.getElementById('waiting-overlay');
 const waitingRivalsEl  = document.getElementById('waiting-rivals');
 const endedByBanner    = document.getElementById('ended-by-banner');
 const answerReviewEl   = document.getElementById('answer-review');
+const btnNewGame       = document.getElementById('btn-new-game');
+const newGameNotice    = document.getElementById('new-game-notice');
+const btnJoinNew       = document.getElementById('btn-join-new');
+
+/* ── Reset client to clean lobby state ── */
+function doClientReset() {
+  myName = null;
+  questions = [];
+  currentQ = 0;
+  myAnswers = [];
+  waitingForOthers = false;
+  isReviewing = false;
+  clearTimerInterval();
+  waitingOverlay.classList.add('hidden');
+  newGameNotice.classList.add('hidden');
+  registerPanel.classList.remove('hidden');
+  waitingPanel.classList.add('hidden');
+  nameInput.value = '';
+  showScreen('lobby');
+}
 
 /* ── Socket Events ── */
 socket.on('phaseSync', ({ phase }) => {
@@ -59,17 +81,13 @@ socket.on('phaseSync', ({ phase }) => {
 socket.on('blocked', () => showScreen('blocked'));
 
 socket.on('stateReset', () => {
-  myName = null;
-  questions = [];
-  currentQ = 0;
-  myAnswers = [];
-  waitingForOthers = false;
-  clearTimerInterval();
-  waitingOverlay.classList.add('hidden');
-  registerPanel.classList.remove('hidden');
-  waitingPanel.classList.add('hidden');
-  nameInput.value = '';
-  showScreen('lobby');
+  // If the player is on the results screen reviewing, don't yank them away —
+  // show a non-intrusive banner so they can choose to join.
+  if (isReviewing) {
+    newGameNotice.classList.remove('hidden');
+    return;
+  }
+  doClientReset();
 });
 
 socket.on('registered', ({ name }) => {
@@ -106,7 +124,7 @@ socket.on('playerProgress', (players) => {
 socket.on('showResults', ({ leaderboard, questions: qs, endedBy }) => {
   clearTimerInterval();
   waitingOverlay.classList.add('hidden');
-  showScreen('results');
+  showScreen('results');   // sets isReviewing = true
 
   if (endedBy) {
     endedByBanner.textContent = `⚠ Quiz ended early by ${endedBy}`;
@@ -119,12 +137,16 @@ socket.on('showResults', ({ leaderboard, questions: qs, endedBy }) => {
   renderAnswerReview(qs, leaderboard);
   if (leaderboard.length > 0) launchConfetti();
 
-  let secs = 60;
-  resetCountdown.textContent = `New game starts automatically in ${secs}s`;
+  let secs = 120;
+  resetCountdown.textContent = `Auto-resets in ${secs}s`;
   const cd = setInterval(() => {
     secs--;
-    resetCountdown.textContent = `New game starts automatically in ${secs}s`;
-    if (secs <= 0) clearInterval(cd);
+    if (secs > 0) {
+      resetCountdown.textContent = `Auto-resets in ${secs}s`;
+    } else {
+      clearInterval(cd);
+      resetCountdown.textContent = '';
+    }
   }, 1000);
 });
 
@@ -139,8 +161,18 @@ function registerPlayer() {
   socket.emit('register', name);
 }
 
-/* ── Start ── */
+/* ── Lobby: start ── */
 btnStart.addEventListener('click', () => socket.emit('startGame'));
+
+/* ── Results: start new game ── */
+btnNewGame.addEventListener('click', () => {
+  socket.emit('requestNewGame');
+  // We triggered it — navigate to lobby immediately
+  doClientReset();
+});
+
+/* ── Results: join new game from notice banner ── */
+btnJoinNew.addEventListener('click', doClientReset);
 
 /* ── End quiz buttons ── */
 btnEndMe.addEventListener('click', () => {
@@ -189,7 +221,6 @@ function loadQuestion(idx) {
 
   currentQ = idx;
   answered = false;
-  timerSeconds = 25;
 
   const q = questions[idx];
   qNumber.textContent = `Question ${idx + 1} of ${questions.length}`;
@@ -287,13 +318,11 @@ function updateRivals() {
 
 /* ── Waiting overlay rivals ── */
 function updateWaitingRivals() {
-  waitingRivalsEl.innerHTML = playerData.map(p => {
-    const isDone = p.done;
-    return `<div class="waiting-rival">
+  waitingRivalsEl.innerHTML = playerData.map(p => `
+    <div class="waiting-rival">
       <span class="waiting-rival-name">${escHtml(p.name)}</span>
-      <span class="waiting-rival-status ${isDone ? 'done' : ''}">${isDone ? '✓ Finished' : `Q${p.currentQ + 1} of ${questions.length}`}</span>
-    </div>`;
-  }).join('');
+      <span class="waiting-rival-status ${p.done ? 'done' : ''}">${p.done ? '✓ Finished' : `Q${p.currentQ + 1} of ${questions.length}`}</span>
+    </div>`).join('');
 }
 
 /* ── Leaderboard ── */
@@ -311,30 +340,73 @@ function renderLeaderboard(lb) {
     </div>`).join('');
 }
 
-/* ── Answer review ── */
+/* ── Answer review with per-player answers ── */
 function renderAnswerReview(qs, leaderboard) {
   if (!qs || qs.length === 0) return;
+
   const labels = ['A', 'B', 'C', 'D'];
   const totalPlayers = leaderboard.length;
 
+  // Find this player's answers from the leaderboard
+  const myEntry = leaderboard.find(p => p.name === myName);
+  const myPlayerAnswers = myEntry ? myEntry.answers : null;
+
   answerReviewEl.innerHTML = qs.map((q, qi) => {
     const correctIdx = q.answer;
+    const myAnswer   = myPlayerAnswers ? myPlayerAnswers[qi] : undefined;
+    const didntAnswer = myAnswer === null || myAnswer === undefined;
+    const gotItRight  = !didntAnswer && myAnswer === correctIdx;
+    const gotItWrong  = !didntAnswer && myAnswer !== correctIdx;
+
+    // Item border colour based on outcome
+    const itemCls = didntAnswer ? 'ar-not-answered'
+                  : gotItRight  ? 'ar-got-right'
+                  : 'ar-got-wrong';
+
+    // Result pill
+    let resultPill = '';
+    if (myPlayerAnswers) {
+      if (didntAnswer) resultPill = `<span class="ar-my-result skipped">— Not answered</span>`;
+      else if (gotItRight) resultPill = `<span class="ar-my-result correct">✓ Correct</span>`;
+      else resultPill = `<span class="ar-my-result wrong">✗ Wrong</span>`;
+    }
+
     const correctCount = leaderboard.filter(p => p.answers && p.answers[qi] === correctIdx).length;
 
-    const optionsHtml = q.options.map((opt, oi) => `
-      <div class="ar-option ${oi === correctIdx ? 'correct' : ''}">
-        <span class="ar-label">${labels[oi]}</span>
-        <span>${escHtml(opt)}${oi === correctIdx ? ' ✓' : ''}</span>
-      </div>`).join('');
+    const optionsHtml = q.options.map((opt, oi) => {
+      const isCorrect  = oi === correctIdx;
+      const isMyPick   = !didntAnswer && oi === myAnswer;
+      const isMyWrong  = isMyPick && !isCorrect;
+
+      let cls = 'ar-option';
+      if (isCorrect)  cls += ' ar-correct';
+      if (isMyPick)   cls += ' ar-my-pick';
+      if (isMyWrong)  cls += ' ar-my-wrong';
+
+      let badge = '';
+      if (isCorrect && isMyPick)        badge = `<span class="ar-badge correct-badge">✓ Your answer</span>`;
+      else if (isCorrect && !isMyPick)  badge = `<span class="ar-badge correct-badge">✓ Correct</span>`;
+      else if (isMyWrong)               badge = `<span class="ar-badge wrong-badge">✗ Your answer</span>`;
+
+      return `
+        <div class="${cls}">
+          <span class="ar-label">${labels[oi]}</span>
+          <span class="ar-opt-text">${escHtml(opt)}</span>
+          ${badge}
+        </div>`;
+    }).join('');
 
     return `
-      <div class="ar-item">
-        <div class="ar-question">
-          <span class="ar-q-num">Q${qi + 1}.</span>${escHtml(q.q)}
+      <div class="ar-item ${itemCls}">
+        <div class="ar-question-header">
+          <div class="ar-question">
+            <span class="ar-q-num">Q${qi + 1}.</span>${escHtml(q.q)}
+          </div>
+          ${resultPill}
         </div>
         <div class="ar-options">${optionsHtml}</div>
         <div class="ar-stat">
-          <span>✅ ${correctCount} / ${totalPlayers} correct</span>
+          <span>✅ ${correctCount} / ${totalPlayers} players got this right</span>
         </div>
       </div>`;
   }).join('');
